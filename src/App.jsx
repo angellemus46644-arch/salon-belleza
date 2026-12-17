@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import {
   Sparkles,
   Scissors,
@@ -8,7 +8,7 @@ import {
   Clock,
   Star,
   Check,
-  Instagram,
+  Camera,
   ArrowRight,
   Menu,
   X,
@@ -26,7 +26,7 @@ const SALON_CONFIG = {
   telefonoVisible: '+52 664 000 0000',
   direccion: 'Av. Revolución #1240, Zona Centro',
   horario: 'Lun - Sáb: 9:00 AM - 7:30 PM',
-  instagram: '@aurasalon.studio',
+  Camera: '@aurasalon.studio',
 };
 
 const SERVICIOS = [
@@ -557,8 +557,8 @@ export default function App() {
               Tu estudio de belleza integral. Resaltamos tu estilo con técnicas modernas y atención personalizada.
             </p>
             <div className="flex items-center gap-2 text-rose-400 pt-1">
-              <Instagram className="w-4 h-4" />
-              <span>{SALON_CONFIG.instagram}</span>
+              <Camera className="w-4 h-4" />
+              <span>{SALON_CONFIG.Camera}</span>
             </div>
           </div>
 
