@@ -1,4 +1,11 @@
 import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Toaster, toast } from 'sonner';
+import confetti from 'canvas-confetti';
+import { Swiper, SwiperSlide } from 'swiper/react';
+import { Autoplay, Pagination } from 'swiper/modules';
+import 'swiper/css';
+import 'swiper/css/pagination';
 import {
   Sparkles,
   Scissors,
@@ -8,159 +15,135 @@ import {
   Clock,
   Star,
   Check,
-  Camera,
+  Instagram,
   ArrowRight,
   Menu,
   X,
   MessageCircle,
   Heart,
+  Gift,
+  Copy,
 } from 'lucide-react';
 
 // ==========================================
 // EDITA AQUÍ LOS DATOS DE TU SALÓN
 // ==========================================
 const SALON_CONFIG = {
-  nombre: 'AURA BEAUTY',
-  eslogan: 'Estudio de Belleza, Cabello & Spa',
+  nombre: 'AURA SALÓN',
+  eslogan: 'Estudio de Belleza & Bienestar Femenino',
   whatsapp: '5216640000000', // Código de país + número sin espacios ni "+"
   telefonoVisible: '+52 664 000 0000',
   direccion: 'Av. Revolución #1240, Zona Centro',
   horario: 'Lun - Sáb: 9:00 AM - 7:30 PM',
-  instagram: '@aurabeauty.studio',
+  instagram: '@aurasalon.studio',
+  cupon: 'AURA15',
+  descuentoTexto: '15% OFF en tu primera visita',
 };
 
 const SERVICIOS = [
   {
     id: 1,
     categoria: 'Cabello',
-    nombre: 'Corte & Styling con Ondas',
+    nombre: 'Corte & Styling Profesional',
     duracion: '60 min',
     precio: '$420 MXN',
-    imagen:
-      'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=800&q=80',
-    desc: 'Diagnóstico capilar, lavado relajante con masaje, corte personalizado y peinado con ondas suaves.',
+    imagen: 'https://images.unsplash.com/photo-1562322140-8baeececf3df?auto=format&fit=crop&w=800&q=80',
+    desc: 'Diagnóstico capilar, lavado relajante con masaje, corte personalizado y secado con ondas suaves.',
   },
   {
     id: 2,
     categoria: 'Cabello',
-    nombre: 'Balayage & Babylights',
+    nombre: 'Balayage & Iluminación',
     duracion: '3 hrs',
     precio: '$1,850 MXN',
-    imagen:
-      'https://images.unsplash.com/photo-1562322140-8baeececf3df?auto=format&fit=crop&w=800&q=80',
-    desc: 'Iluminación natural personalizada con matiz brillante y tratamiento reconstructor incluido.',
+    imagen: 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=800&q=80',
+    desc: 'Degradado natural sin marcas, matiz personalizado y tratamiento reconstructor Plex incluido.',
   },
   {
     id: 3,
-    categoria: 'Cabello',
-    nombre: 'Alaciado Keratina de Seda',
-    duracion: '2.5 hrs',
-    precio: '$1,500 MXN',
-    imagen:
-      'https://images.unsplash.com/photo-1519699047748-de8e457a634e?auto=format&fit=crop&w=800&q=80',
-    desc: 'Elimina el frizz hasta por 4 meses dejando tu cabello suave, manejable y con brillo espejo.',
-  },
-  {
-    id: 4,
     categoria: 'Uñas',
     nombre: 'Manicure Spa & Gelish',
     duracion: '50 min',
     precio: '$320 MXN',
-    imagen:
-      'https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&w=800&q=80',
-    desc: 'Limpieza delicada de cutícula, exfoliación con pétalos y esmaltado en gel de larga duración.',
+    imagen: 'https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&w=800&q=80',
+    desc: 'Limpieza de cutícula, exfoliación con pétalos y sales minerales, hidratación y esmaltado en gel.',
   },
   {
-    id: 5,
+    id: 4,
     categoria: 'Uñas',
     nombre: 'Uñas Soft Gel & Nail Art',
     duracion: '90 min',
     precio: '$580 MXN',
-    imagen:
-      'https://images.unsplash.com/photo-1632345031435-8727f6897d53?auto=format&fit=crop&w=800&q=80',
-    desc: 'Extensión ligera y natural con diseño francés, efecto perla o tonos nude a tu elección.',
+    imagen: 'https://images.unsplash.com/photo-1519415510236-718bdfcd89c8?auto=format&fit=crop&w=800&q=80',
+    desc: 'Extensión ligera y resistente con acabado glazed, francés moderno o diseño minimalista.',
   },
   {
-    id: 6,
+    id: 5,
     categoria: 'Facial',
     nombre: 'Facial Glow & Hidratación',
     duracion: '60 min',
     precio: '$750 MXN',
-    imagen:
-      'https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?auto=format&fit=crop&w=800&q=80',
-    desc: 'Limpieza profunda con vapor, mascarilla de ácido hialurónico y masaje facial relajante.',
+    imagen: 'https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?auto=format&fit=crop&w=800&q=80',
+    desc: 'Limpieza profunda con vapor, mascarilla de ácido hialurónico y masaje facial reafirmante.',
   },
   {
-    id: 7,
+    id: 6,
     categoria: 'Facial',
-    nombre: 'Laminado de Cejas & Lash Lifting',
+    nombre: 'Lash Lifting & Diseño de Ceja',
     duracion: '60 min',
     precio: '$620 MXN',
-    imagen:
-      'https://images.unsplash.com/photo-1487412947147-5cebf100ffc2?auto=format&fit=crop&w=800&q=80',
-    desc: 'Diseño de ceja según tu rostro y levantamiento natural de pestañas con tinte nutritivo.',
-  },
-  {
-    id: 8,
-    categoria: 'Uñas',
-    nombre: 'Pedicure Spa de Rosas',
-    duracion: '60 min',
-    precio: '$450 MXN',
-    imagen:
-      'https://images.unsplash.com/photo-1519415510236-718bdfcd89c8?auto=format&fit=crop&w=800&q=80',
-    desc: 'Baño aromático tibio, exfoliación hidratante, masaje de pies y esmaltado en gel.',
+    imagen: 'https://images.unsplash.com/photo-1487412947147-5cebf100ffc2?auto=format&fit=crop&w=800&q=80',
+    desc: 'Perfilado con visagismo, laminado de ceja y levantamiento de pestañas naturales con tinte.',
   },
 ];
 
-const GALERIA = [
+const GALERIA_LOOKS = [
   {
-    titulo: 'Colorimetría & Ondas',
-    subtitulo: 'Tonos luminosos y naturales',
-    imagen:
-      'https://images.unsplash.com/photo-1562322140-8baeececf3df?auto=format&fit=crop&w=700&q=80',
+    titulo: 'Balayage Miel & Vainilla',
+    tag: 'Colorimetría',
+    imagen: 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=900&q=80',
   },
   {
-    titulo: 'Nail Studio',
-    subtitulo: 'Diseños delicados y elegantes',
-    imagen:
-      'https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&w=700&q=80',
+    titulo: 'Soft Gel Rosa Glazed',
+    tag: 'Nail Studio',
+    imagen: 'https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&w=900&q=80',
   },
   {
-    titulo: 'Maquillaje & Mirada',
-    subtitulo: 'Resalta tus facciones',
-    imagen:
-      'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=700&q=80',
+    titulo: 'Ritual Facial Luminosidad',
+    tag: 'Skincare Spa',
+    imagen: 'https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?auto=format&fit=crop&w=900&q=80',
   },
   {
-    titulo: 'Rituales Faciales',
-    subtitulo: 'Piel radiante y descansada',
-    imagen:
-      'https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?auto=format&fit=crop&w=700&q=80',
+    titulo: 'Ondas Editorial & Brillo',
+    tag: 'Styling',
+    imagen: 'https://images.unsplash.com/photo-1562322140-8baeececf3df?auto=format&fit=crop&w=900&q=80',
   },
 ];
 
 const RESENAS = [
   {
     nombre: 'Valeria M.',
-    servicio: 'Balayage & Ondas',
-    texto: 'Me dejaron exactamente el tono que buscaba sin maltratar mi cabello. El salón huele delicioso y la atención es súper linda.',
+    servicio: 'Balayage & Corte',
+    texto: 'Me dejaron exactamente el tono rubio cálido que buscaba sin maltratar nada mi cabello. El ambiente es súper femenino y relajante.',
   },
   {
     nombre: 'Sofía R.',
-    servicio: 'Soft Gel & Lash Lifting',
-    texto: 'Súper puntuales, todo impecable y muy femenino. Mis uñas me duraron intactas más de tres semanas.',
+    servicio: 'Manicure & Lash Lifting',
+    texto: 'Súper puntuales, muy limpio todo y excelente atención. Mis uñas me duraron intactas más de tres semanas.',
   },
   {
     nombre: 'Camila G.',
     servicio: 'Facial Glow',
-    texto: 'Salí con la piel súper luminosa y relajada. Sin duda mi lugar favorito para consentirme el fin de semana.',
+    texto: 'Salí con la piel súper luminosa y descansada. La bebida de cortesía y la música hacen toda la diferencia.',
   },
 ];
 
 export default function App() {
   const [categoriaActiva, setCategoriaActiva] = useState('Todos');
   const [menuAbierto, setMenuAbierto] = useState(false);
+  const [cuponAplicado, setCuponAplicado] = useState(false);
 
+  // Estado del formulario rápido de cita
   const [clienteNombre, setClienteNombre] = useState('');
   const [servicioElegido, setServicioElegido] = useState(SERVICIOS[0].nombre);
   const [fechaCita, setFechaCita] = useState('');
@@ -173,223 +156,308 @@ export default function App() {
       ? SERVICIOS
       : SERVICIOS.filter((s) => s.categoria === categoriaActiva);
 
-  const crearEnlaceWhatsApp = (textoPersonalizado) => {
-    const mensaje = encodeURIComponent(textoPersonalizado);
-    return `https://wa.me/${SALON_CONFIG.whatsapp}?text=${mensaje}`;
+  const lanzarConfeti = () => {
+    confetti({
+      particleCount: 75,
+      spread: 65,
+      origin: { y: 0.7 },
+      colors: ['#f43f5e', '#fb7185', '#fbcfe8', '#f59e0b'],
+    });
   };
 
-  const handleReservarFormulario = (e) => {
-    e.preventDefault();
-    const texto = `Hola ${SALON_CONFIG.nombre}, soy ${
-      clienteNombre || 'una clienta'
-    }. Me gustaría agendar una cita para *${servicioElegido}*${
-      fechaCita ? ` el día ${fechaCita}` : ''
-    } alrededor de las ${horaCita}.`;
-    window.open(crearEnlaceWhatsApp(texto), '_blank');
+  const handleReclamarCupon = () => {
+    navigator.clipboard?.writeText(SALON_CONFIG.cupon);
+    setCuponAplicado(true);
+    lanzarConfeti();
+    toast.success(`¡Cupón ${SALON_CONFIG.cupon} copiado y activado!`, {
+      description: 'Se incluirá automáticamente en tu mensaje de reserva.',
+    });
   };
 
   const seleccionarYAgendar = (nombreServicio) => {
     setServicioElegido(nombreServicio);
+    toast.info(`Seleccionaste: ${nombreServicio}`, {
+      description: 'Elige tu fecha y horario aquí abajo para confirmar.',
+    });
     const seccionCita = document.getElementById('agendar');
     if (seccionCita) {
       seccionCita.scrollIntoView({ behavior: 'smooth' });
     }
   };
 
-  const ocultarImagenSiFalla = (e) => {
-    e.currentTarget.style.display = 'none';
+  const handleReservarFormulario = (e) => {
+    e.preventDefault();
+    lanzarConfeti();
+    toast.success('¡Abriendo WhatsApp con tu reserva lista!');
+
+    const notaCupon = cuponAplicado
+      ? ` (Quiero aplicar mi cupón de bienvenida *${SALON_CONFIG.cupon}*)`
+      : '';
+    const texto = `Hola ${SALON_CONFIG.nombre}, soy *${
+      clienteNombre || 'una clienta'
+    }*. Me gustaría agendar una cita para *${servicioElegido}*${
+      fechaCita ? ` el día ${fechaCita}` : ''
+    } a las ${horaCita}.${notaCupon}`;
+
+    const url = `https://wa.me/${SALON_CONFIG.whatsapp}?text=${encodeURIComponent(texto)}`;
+    setTimeout(() => {
+      window.open(url, '_blank');
+    }, 600);
   };
 
   return (
-    <div className="min-h-screen bg-[#FFF9FA] text-[#4A2535] font-sans selection:bg-rose-200 selection:text-[#4A2535]">
-      {/* NAVBAR */}
-      <nav className="sticky top-0 z-50 bg-[#FFF9FA]/90 backdrop-blur-md border-b border-rose-100">
+    <div className="min-h-screen bg-[#FFF9F8] text-stone-800 font-sans selection:bg-rose-200 selection:text-rose-950 overflow-x-hidden">
+      {/* Notificaciones flotantes elegantes */}
+      <Toaster position="top-center" richColors />
+
+      {/* BANNER SUPERIOR DE PROMOCIÓN */}
+      <div className="bg-gradient-to-r from-rose-500 via-pink-500 to-rose-400 text-white text-xs sm:text-sm py-2.5 px-4 text-center font-medium">
+        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-center gap-2">
+          <Gift className="w-4 h-4 shrink-0" />
+          <span>{SALON_CONFIG.descuentoTexto} con el código</span>
+          <button
+            onClick={handleReclamarCupon}
+            className="inline-flex items-center gap-1.5 bg-white/20 hover:bg-white/30 backdrop-blur-sm px-2.5 py-0.5 rounded-full font-bold tracking-wider transition cursor-pointer"
+          >
+            {SALON_CONFIG.cupon}
+            <Copy className="w-3 h-3" />
+          </button>
+        </div>
+      </div>
+
+      {/* NAVBAR CON EFECTO CRISTAL (GLASSMORPHISM) */}
+      <nav className="sticky top-0 z-40 bg-[#FFF9F8]/80 backdrop-blur-lg border-b border-rose-200/60">
         <div className="max-w-6xl mx-auto px-6 h-20 flex items-center justify-between">
           <a href="#" className="flex items-center gap-2.5 group">
-            <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-rose-500 to-pink-400 text-white flex items-center justify-center shadow-sm shadow-rose-200 group-hover:scale-105 transition">
-              <Sparkles className="w-4 h-4" />
-            </div>
-            <span className="font-serif text-xl font-bold tracking-wider text-[#4A2535]">
+            <motion.div
+              whileHover={{ rotate: 15, scale: 1.08 }}
+              className="w-10 h-10 rounded-full bg-gradient-to-tr from-rose-500 to-pink-400 text-white flex items-center justify-center shadow-md shadow-rose-200"
+            >
+              <Sparkles className="w-5 h-5" />
+            </motion.div>
+            <span className="font-serif text-xl font-bold tracking-wider text-stone-900">
               {SALON_CONFIG.nombre}
             </span>
           </a>
 
-          <div className="hidden md:flex items-center gap-8 text-sm font-medium text-[#7A4B5E]">
-            <a href="#servicios" className="hover:text-rose-500 transition">
-              Servicios
-            </a>
-            <a href="#galeria" className="hover:text-rose-500 transition">
-              Galería
-            </a>
-            <a href="#resenas" className="hover:text-rose-500 transition">
-              Reseñas
-            </a>
-            <a href="#contacto" className="hover:text-rose-500 transition">
-              Ubicación
-            </a>
+          <div className="hidden md:flex items-center gap-8 text-sm font-medium text-stone-600">
+            <a href="#servicios" className="hover:text-rose-500 transition">Servicios</a>
+            <a href="#galeria" className="hover:text-rose-500 transition">Inspiración</a>
+            <a href="#resenas" className="hover:text-rose-500 transition">Reseñas</a>
+            <a href="#contacto" className="hover:text-rose-500 transition">Ubicación</a>
           </div>
 
           <div className="hidden md:flex items-center gap-3">
-            <a
+            <motion.a
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.96 }}
               href="#agendar"
-              className="bg-gradient-to-r from-rose-500 to-pink-500 text-white px-6 py-2.5 rounded-full text-sm font-medium hover:from-rose-600 hover:to-pink-600 transition shadow-md shadow-rose-200"
+              className="bg-stone-900 text-white px-6 py-2.5 rounded-full text-sm font-medium hover:bg-rose-500 transition shadow-sm"
             >
               Agendar Cita
-            </a>
+            </motion.a>
           </div>
 
           <button
             onClick={() => setMenuAbierto(!menuAbierto)}
-            className="md:hidden p-2 text-[#4A2535]"
-            aria-label="Abrir menú"
+            className="md:hidden p-2 text-stone-700"
+            aria-label="Menú"
           >
             {menuAbierto ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
         </div>
 
-        {menuAbierto && (
-          <div className="md:hidden bg-white border-b border-rose-100 px-6 py-5 space-y-4 text-sm font-medium">
-            <a
-              href="#servicios"
-              onClick={() => setMenuAbierto(false)}
-              className="block text-[#6D3D51] hover:text-rose-500"
+        <AnimatePresence>
+          {menuAbierto && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="md:hidden bg-white/95 backdrop-blur-md border-b border-rose-100 px-6 py-5 space-y-4 text-sm font-medium"
             >
-              Servicios
-            </a>
-            <a
-              href="#galeria"
-              onClick={() => setMenuAbierto(false)}
-              className="block text-[#6D3D51] hover:text-rose-500"
-            >
-              Galería
-            </a>
-            <a
-              href="#resenas"
-              onClick={() => setMenuAbierto(false)}
-              className="block text-[#6D3D51] hover:text-rose-500"
-            >
-              Reseñas
-            </a>
-            <a
-              href="#agendar"
-              onClick={() => setMenuAbierto(false)}
-              className="block w-full text-center bg-gradient-to-r from-rose-500 to-pink-500 text-white py-3 rounded-full"
-            >
-              Agendar Cita
-            </a>
-          </div>
-        )}
+              <a href="#servicios" onClick={() => setMenuAbierto(false)} className="block text-stone-700">Servicios</a>
+              <a href="#galeria" onClick={() => setMenuAbierto(false)} className="block text-stone-700">Inspiración</a>
+              <a href="#resenas" onClick={() => setMenuAbierto(false)} className="block text-stone-700">Reseñas</a>
+              <a
+                href="#agendar"
+                onClick={() => setMenuAbierto(false)}
+                className="block w-full text-center bg-rose-500 text-white py-3 rounded-full"
+              >
+                Agendar Cita
+              </a>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </nav>
 
-      {/* HERO SECTION FEMENINO */}
-      <header className="relative overflow-hidden bg-gradient-to-b from-rose-50/90 via-pink-50/40 to-[#FFF9FA]">
-        <div className="max-w-6xl mx-auto px-6 pt-12 pb-20 md:py-20">
-          <div className="grid lg:grid-cols-12 gap-12 items-center">
-            <div className="lg:col-span-6 space-y-6">
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-rose-200/80 text-rose-500 text-xs font-semibold tracking-widest uppercase shadow-sm">
-                <Heart className="w-3.5 h-3.5 fill-rose-400 text-rose-400" />
-                <span>{SALON_CONFIG.eslogan}</span>
-              </div>
+      {/* PORTADA ANIMADA */}
+      <header className="relative max-w-6xl mx-auto px-6 pt-12 pb-20 md:py-20">
+        {/* Círculo decorativo difuminado */}
+        <div className="pointer-events-none absolute -top-10 right-10 w-80 h-80 bg-rose-200/40 rounded-full blur-3xl" />
 
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif font-bold text-[#4A2535] leading-[1.12]">
-                Tu momento para{' '}
-                <span className="italic font-normal text-rose-500">
-                  brillar y consentirte
-                </span>
-              </h1>
+        <div className="grid lg:grid-cols-12 gap-12 items-center relative">
+          <motion.div
+            initial={{ opacity: 0, y: 28 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7 }}
+            className="lg:col-span-7 space-y-6"
+          >
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-rose-100/80 text-rose-700 text-xs font-semibold tracking-widest uppercase">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{SALON_CONFIG.eslogan}</span>
+            </div>
 
-              <p className="text-[#7A4B5E] text-lg max-w-xl leading-relaxed">
-                Un espacio pensado para ti. Especialistas en colorimetría suave, diseño de uñas, pestañas y rituales faciales en un ambiente cálido y relajante.
-              </p>
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif font-bold text-stone-900 leading-[1.12]">
+              Un espacio creado para que{' '}
+              <span className="italic font-normal text-rose-500">florezcas y brilles</span>
+            </h1>
 
-              <div className="flex flex-wrap items-center gap-4 pt-2">
-                <a
-                  href="#agendar"
-                  className="bg-gradient-to-r from-rose-500 to-pink-500 text-white px-8 py-4 rounded-full font-medium hover:from-rose-600 hover:to-pink-600 transition flex items-center gap-2 shadow-lg shadow-rose-200"
-                >
-                  <Calendar className="w-4 h-4" />
-                  Reservar mi Cita
-                </a>
-                <a
-                  href="#servicios"
-                  className="px-7 py-4 rounded-full font-medium bg-white border border-rose-200 text-[#4A2535] hover:bg-rose-50 transition flex items-center gap-2"
-                >
-                  Ver Servicios
-                  <ArrowRight className="w-4 h-4 text-rose-400" />
-                </a>
-              </div>
+            <p className="text-stone-600 text-lg max-w-xl leading-relaxed">
+              Especialistas en colorimetría suave, nail art minimalista y rituales faciales hidratantes. Consiéntete con atención personalizada y resultados naturales.
+            </p>
 
-              <div className="pt-6 flex flex-wrap items-center gap-8 border-t border-rose-200/60 text-sm text-[#7A4B5E]">
-                <div className="flex items-center gap-2">
-                  <div className="flex text-amber-400">
-                    {[...Array(5)].map((_, i) => (
-                      <Star key={i} className="w-4 h-4 fill-current" />
-                    ))}
-                  </div>
-                  <span className="font-semibold text-[#4A2535]">4.9/5</span>
-                  <span>(+350 clientas felices)</span>
+            <div className="flex flex-wrap items-center gap-4 pt-2">
+              <motion.a
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.97 }}
+                href="#agendar"
+                className="bg-gradient-to-r from-rose-500 to-pink-500 text-white px-8 py-4 rounded-full font-medium hover:shadow-lg hover:shadow-rose-200 transition flex items-center gap-2 shadow-md"
+              >
+                <Calendar className="w-4 h-4" />
+                Reservar mi Cita
+              </motion.a>
+              <motion.button
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.97 }}
+                onClick={handleReclamarCupon}
+                className="px-7 py-4 rounded-full font-medium bg-white/80 backdrop-blur-sm border border-rose-200 text-rose-700 hover:bg-rose-50 transition flex items-center gap-2 cursor-pointer"
+              >
+                <Gift className="w-4 h-4" />
+                {cuponAplicado ? 'Cupón Activado ✓' : 'Obtener 15% OFF'}
+              </motion.button>
+            </div>
+
+            <div className="pt-6 flex flex-wrap items-center gap-8 border-t border-rose-200/60 text-sm text-stone-600">
+              <div className="flex items-center gap-2">
+                <div className="flex text-amber-400">
+                  {[...Array(5)].map((_, i) => (
+                    <Star key={i} className="w-4 h-4 fill-current" />
+                  ))}
                 </div>
-                <div className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-rose-500" />
-                  <span>Productos libres de crueldad</span>
+                <span className="font-semibold text-stone-900">4.9/5</span>
+                <span>(+350 clientas felices)</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Check className="w-4 h-4 text-rose-500" />
+                <span>Bebida de cortesía incluida</span>
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Fotografía Principal con tarjeta flotante */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.94 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.8, delay: 0.15 }}
+            className="lg:col-span-5 relative"
+          >
+            <div className="aspect-[4/5] rounded-[2rem] overflow-hidden shadow-2xl shadow-rose-200/50 border-4 border-white relative">
+              <img
+                src="https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=900&q=80"
+                alt="Interior femenino de Aura Salón"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-stone-900/55 via-transparent to-transparent" />
+              <div className="absolute bottom-5 left-5 right-5 bg-white/90 backdrop-blur-md p-5 rounded-2xl shadow-lg border border-rose-100">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[11px] uppercase tracking-widest text-rose-500 font-bold">
+                      Paquete Glow Consentida
+                    </p>
+                    <p className="font-serif font-bold text-stone-900 text-base mt-0.5">
+                      Corte + Hidratación + Gelish
+                    </p>
+                  </div>
+                  <span className="bg-rose-100 text-rose-700 font-bold px-3.5 py-1.5 rounded-xl text-sm whitespace-nowrap">
+                    $690 MXN
+                  </span>
                 </div>
               </div>
             </div>
-
-            {/* Collage Fotográfico Principal */}
-            <div className="lg:col-span-6 relative">
-              <div className="grid grid-cols-12 gap-4 items-center">
-                <div className="col-span-7">
-                  <div className="aspect-[3/4] rounded-3xl overflow-hidden shadow-xl shadow-rose-200/60 border-4 border-white bg-rose-100">
-                    <img
-                      src="https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=800&q=80"
-                      alt="Salón de belleza elegante"
-                      onError={ocultarImagenSiFalla}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                </div>
-                <div className="col-span-5 space-y-4">
-                  <div className="aspect-square rounded-3xl overflow-hidden shadow-lg shadow-rose-200/50 border-4 border-white bg-pink-100">
-                    <img
-                      src="https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&w=600&q=80"
-                      alt="Manicure y diseño de uñas"
-                      onError={ocultarImagenSiFalla}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl shadow-md border border-rose-100">
-                    <p className="text-[11px] uppercase tracking-wider text-rose-500 font-bold">
-                      Paquete Glow
-                    </p>
-                    <p className="font-serif font-bold text-[#4A2535] text-sm mt-0.5">
-                      Ondas + Hidratación + Gelish
-                    </p>
-                    <span className="inline-block mt-2 bg-rose-50 text-rose-600 font-bold px-3 py-1 rounded-full text-xs">
-                      $690 MXN
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          </motion.div>
         </div>
       </header>
 
-      {/* SECCIÓN DE SERVICIOS CON FOTOS */}
-      <section id="servicios" className="py-20 bg-white border-y border-rose-100/80">
+      {/* CARRUSEL TÁCTIL DE INSPIRACIÓN (SWIPER) */}
+      <section id="galeria" className="py-16 bg-gradient-to-b from-[#FFF9F8] to-rose-50/60">
         <div className="max-w-6xl mx-auto px-6">
-          <div className="text-center max-w-2xl mx-auto mb-12">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="text-center max-w-xl mx-auto mb-10"
+          >
+            <span className="text-rose-500 uppercase tracking-widest text-xs font-semibold">
+              Portafolio & Inspiración
+            </span>
+            <h2 className="text-3xl md:text-4xl font-serif font-bold text-stone-900 mt-2">
+              Nuestros Trabajos Favoritos
+            </h2>
+            <p className="text-stone-500 text-sm mt-2">
+              Desliza para explorar acabados reales creados en nuestro estudio.
+            </p>
+          </motion.div>
+
+          <Swiper
+            modules={[Autoplay, Pagination]}
+            spaceBetween={20}
+            slidesPerView={1.2}
+            autoplay={{ delay: 3200, disableOnInteraction: false }}
+            pagination={{ clickable: true }}
+            breakpoints={{
+              640: { slidesPerView: 2.2 },
+              1024: { slidesPerView: 3.2 },
+            }}
+            className="pb-12"
+          >
+            {GALERIA_LOOKS.map((look, index) => (
+              <SwiperSlide key={index}>
+                <div className="group relative aspect-[3/4] rounded-3xl overflow-hidden shadow-md border-2 border-white">
+                  <img
+                    src={look.imagen}
+                    alt={look.titulo}
+                    className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-stone-900/70 via-transparent to-transparent" />
+                  <div className="absolute bottom-4 left-4 right-4 text-white">
+                    <span className="inline-block text-[11px] uppercase tracking-wider bg-rose-500/90 backdrop-blur-sm px-2.5 py-0.5 rounded-full mb-1.5">
+                      {look.tag}
+                    </span>
+                    <h3 className="font-serif text-lg font-bold">{look.titulo}</h3>
+                  </div>
+                </div>
+              </SwiperSlide>
+            ))}
+          </Swiper>
+        </div>
+      </section>
+
+      {/* SECCIÓN DE SERVICIOS CON FOTOS Y ANIMACIÓN DE FILTRO */}
+      <section id="servicios" className="py-20 bg-white border-y border-rose-100">
+        <div className="max-w-6xl mx-auto px-6">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="text-center max-w-2xl mx-auto mb-10"
+          >
             <span className="text-rose-500 uppercase tracking-widest text-xs font-semibold">
               Menú de Tratamientos
             </span>
-            <h2 className="text-3xl md:text-4xl font-serif font-bold text-[#4A2535] mt-2">
+            <h2 className="text-3xl md:text-4xl font-serif font-bold text-stone-900 mt-2">
               Nuestros Servicios
             </h2>
-            <p className="text-[#7A4B5E] mt-3">
-              Elige tu tratamiento favorito y presiona agendar para reservar tu horario por WhatsApp.
-            </p>
-          </div>
+          </motion.div>
 
           {/* Filtros */}
           <div className="flex flex-wrap justify-center gap-2.5 mb-12">
@@ -399,8 +467,8 @@ export default function App() {
                 onClick={() => setCategoriaActiva(cat)}
                 className={`px-6 py-2.5 rounded-full text-sm font-medium transition cursor-pointer ${
                   categoriaActiva === cat
-                    ? 'bg-gradient-to-r from-rose-500 to-pink-500 text-white shadow-md shadow-rose-200'
-                    : 'bg-rose-50/80 text-[#7A4B5E] hover:bg-rose-100'
+                    ? 'bg-rose-500 text-white shadow-md shadow-rose-200'
+                    : 'bg-rose-50/70 text-stone-600 hover:bg-rose-100'
                 }`}
               >
                 {cat}
@@ -408,146 +476,120 @@ export default function App() {
             ))}
           </div>
 
-          {/* Grid de Tarjetas con Foto */}
-          <div className="grid sm:grid-cols-2 lg:grid-cols-2 gap-7">
-            {serviciosFiltrados.map((item) => (
-              <div
-                key={item.id}
-                className="group rounded-3xl border border-rose-100 bg-[#FFF9FA] overflow-hidden hover:bg-white hover:shadow-xl hover:shadow-rose-100/70 transition flex flex-col sm:flex-row"
-              >
-                {/* Foto del servicio */}
-                <div className="sm:w-44 h-48 sm:h-auto shrink-0 overflow-hidden bg-rose-100 relative">
-                  <img
-                    src={item.imagen}
-                    alt={item.nombre}
-                    onError={ocultarImagenSiFalla}
-                    className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-                  />
-                  <span className="absolute top-3 left-3 bg-white/90 backdrop-blur-sm text-rose-600 text-[11px] font-bold px-2.5 py-1 rounded-full">
-                    {item.categoria}
-                  </span>
-                </div>
-
-                {/* Detalle del servicio */}
-                <div className="p-6 flex flex-col justify-between flex-1">
+          {/* Tarjetas con Fotografía */}
+          <motion.div layout className="grid md:grid-cols-2 lg:grid-cols-3 gap-7">
+            <AnimatePresence mode="popLayout">
+              {serviciosFiltrados.map((item) => (
+                <motion.div
+                  layout
+                  key={item.id}
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  whileHover={{ y: -6 }}
+                  transition={{ duration: 0.3 }}
+                  className="group rounded-3xl border border-rose-100 bg-[#FFF9F8] overflow-hidden shadow-sm hover:shadow-xl hover:shadow-rose-100/70 transition flex flex-col justify-between"
+                >
                   <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="text-lg font-serif font-bold text-[#4A2535]">
-                        {item.nombre}
-                      </h3>
-                      <span className="text-sm font-bold text-rose-600 bg-rose-50 px-3 py-1 rounded-full whitespace-nowrap">
+                    <div className="relative h-48 overflow-hidden">
+                      <img
+                        src={item.imagen}
+                        alt={item.nombre}
+                        className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                      />
+                      <span className="absolute top-3 left-3 bg-white/90 backdrop-blur-md text-rose-600 text-xs font-bold px-3 py-1 rounded-full">
+                        {item.categoria} • {item.duracion}
+                      </span>
+                      <span className="absolute bottom-3 right-3 bg-stone-900/90 text-white text-sm font-bold px-3.5 py-1 rounded-full">
                         {item.precio}
                       </span>
                     </div>
-                    <p className="text-xs text-rose-400 font-medium mt-1">
-                      Duración aprox. {item.duracion}
-                    </p>
-                    <p className="text-[#7A4B5E] text-sm mt-2.5 leading-relaxed">
-                      {item.desc}
-                    </p>
+
+                    <div className="p-6 pb-3">
+                      <h3 className="text-xl font-serif font-bold text-stone-900">
+                        {item.nombre}
+                      </h3>
+                      <p className="text-stone-600 text-sm mt-2 leading-relaxed">
+                        {item.desc}
+                      </p>
+                    </div>
                   </div>
 
-                  <div className="pt-4 mt-2 border-t border-rose-100/80 flex justify-end">
+                  <div className="px-6 pb-6 pt-2">
                     <button
                       onClick={() => seleccionarYAgendar(item.nombre)}
-                      className="text-sm font-semibold text-rose-500 hover:text-rose-600 inline-flex items-center gap-1.5 cursor-pointer"
+                      className="w-full py-2.5 rounded-xl bg-white border border-rose-200 text-rose-600 font-semibold text-sm hover:bg-rose-500 hover:text-white hover:border-rose-500 transition flex items-center justify-center gap-1.5 cursor-pointer"
                     >
                       Agendar este servicio
-                      <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                      <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>
-                </div>
-              </div>
-            ))}
-          </div>
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </motion.div>
         </div>
       </section>
 
-      {/* GALERÍA VISUAL */}
-      <section id="galeria" className="max-w-6xl mx-auto px-6 py-20">
-        <div className="text-center max-w-xl mx-auto mb-12">
-          <span className="text-rose-500 uppercase tracking-widest text-xs font-semibold">
-            Inspiración & Resultados
-          </span>
-          <h2 className="text-3xl font-serif font-bold text-[#4A2535] mt-2">
-            Detalles que enamoran
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
-          {GALERIA.map((foto, idx) => (
-            <div
-              key={idx}
-              className="group relative aspect-[3/4] rounded-3xl overflow-hidden shadow-md shadow-rose-100 bg-rose-100 border-2 border-white"
-            >
-              <img
-                src={foto.imagen}
-                alt={foto.titulo}
-                onError={ocultarImagenSiFalla}
-                className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#4A2535]/80 via-transparent to-transparent" />
-              <div className="absolute bottom-4 left-4 right-4 text-white">
-                <p className="font-serif font-bold text-base">{foto.titulo}</p>
-                <p className="text-xs text-rose-100">{foto.subtitulo}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* EXPERIENCIA Y FORMULARIO DE CITA */}
-      <section className="max-w-6xl mx-auto px-6 pb-20">
-        <div className="bg-gradient-to-br from-rose-100/80 via-pink-50 to-amber-50/70 border border-rose-200/70 rounded-3xl p-8 md:p-14 grid lg:grid-cols-2 gap-10 items-center shadow-sm">
+      {/* FORMULARIO DE RESERVA DIRECTA */}
+      <section id="agendar" className="max-w-6xl mx-auto px-6 py-20">
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          className="bg-gradient-to-br from-rose-100/80 via-[#FCE7EB] to-amber-50/70 rounded-[2.5rem] p-8 md:p-14 border border-rose-200/70 grid lg:grid-cols-2 gap-10 items-center shadow-lg shadow-rose-100/50"
+        >
           <div className="space-y-5">
-            <span className="inline-flex items-center gap-1.5 text-rose-600 uppercase tracking-widest text-xs font-bold">
-              <Sparkles className="w-3.5 h-3.5" />
-              Experiencia {SALON_CONFIG.nombre}
+            <span className="text-rose-600 uppercase tracking-widest text-xs font-bold">
+              La Experiencia {SALON_CONFIG.nombre}
             </span>
-            <h2 className="text-3xl md:text-4xl font-serif font-bold text-[#4A2535] leading-tight">
-              Un rincón creado para tu bienestar y belleza
+            <h2 className="text-3xl md:text-4xl font-serif font-bold text-stone-900 leading-tight">
+              Tu momento favorito de la semana empieza aquí
             </h2>
-            <p className="text-[#6D3D51] leading-relaxed">
-              Cada visita incluye diagnóstico personalizado y productos suaves que cuidan la salud de tu cabello, uñas y piel.
+            <p className="text-stone-600 leading-relaxed">
+              Trabajamos con diagnóstico personalizado y productos libres de químicos agresivos para cuidar la salud y el brillo natural de tu cabello y piel.
             </p>
-            <ul className="space-y-3 pt-2 text-sm text-[#4A2535]">
+            <ul className="space-y-3 pt-2 text-sm text-stone-700">
               <li className="flex items-center gap-3">
-                <span className="w-6 h-6 rounded-full bg-white text-rose-500 flex items-center justify-center shadow-xs">
-                  <Check className="w-4 h-4" />
+                <span className="w-6 h-6 rounded-full bg-rose-500 text-white flex items-center justify-center shrink-0">
+                  <Check className="w-3.5 h-3.5" />
                 </span>
-                Té floral, latte o bebida de cortesía en tu cita
+                Latte frío, té matcha o mimosa de cortesía en tu cita
               </li>
               <li className="flex items-center gap-3">
-                <span className="w-6 h-6 rounded-full bg-white text-rose-500 flex items-center justify-center shadow-xs">
-                  <Check className="w-4 h-4" />
+                <span className="w-6 h-6 rounded-full bg-rose-500 text-white flex items-center justify-center shrink-0">
+                  <Check className="w-3.5 h-3.5" />
                 </span>
-                Herramientas 100% esterilizadas y espacio aromatizado
+                Herramientas esterilizadas bajo protocolo clínico
               </li>
               <li className="flex items-center gap-3">
-                <span className="w-6 h-6 rounded-full bg-white text-rose-500 flex items-center justify-center shadow-xs">
-                  <Check className="w-4 h-4" />
+                <span className="w-6 h-6 rounded-full bg-rose-500 text-white flex items-center justify-center shrink-0">
+                  <Check className="w-3.5 h-3.5" />
                 </span>
-                Recomendaciones personalizadas para cuidar tu look en casa
+                Asesoría de cuidado en casa sin costo adicional
               </li>
             </ul>
           </div>
 
-          {/* Formulario */}
-          <div
-            id="agendar"
-            className="bg-white p-7 md:p-8 rounded-3xl shadow-xl shadow-rose-200/50 border border-rose-100"
-          >
-            <div className="flex items-center gap-2 text-rose-500 font-semibold text-sm mb-1">
-              <Scissors className="w-4 h-4" />
-              <span>Aparta tu lugar en segundos</span>
+          <div className="bg-white/95 backdrop-blur-md text-stone-800 p-7 md:p-8 rounded-3xl shadow-xl border border-white">
+            <div className="flex items-center justify-between mb-1">
+              <div className="flex items-center gap-2 text-rose-500 font-semibold text-sm">
+                <Scissors className="w-4 h-4" />
+                <span>Reserva en 30 segundos</span>
+              </div>
+              {cuponAplicado && (
+                <span className="text-xs bg-emerald-100 text-emerald-700 font-bold px-2.5 py-0.5 rounded-full">
+                  Cupón {SALON_CONFIG.cupon} activo
+                </span>
+              )}
             </div>
-            <h3 className="text-2xl font-serif font-bold text-[#4A2535] mb-6">
+            <h3 className="text-2xl font-serif font-bold text-stone-900 mb-6">
               Agenda tu Cita
             </h3>
 
             <form onSubmit={handleReservarFormulario} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#7A4B5E] mb-1.5">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1.5">
                   Tu Nombre
                 </label>
                 <input
@@ -556,18 +598,18 @@ export default function App() {
                   placeholder="Ej. María López"
                   value={clienteNombre}
                   onChange={(e) => setClienteNombre(e.target.value)}
-                  className="w-full px-4 py-3 rounded-2xl border border-rose-200 focus:outline-none focus:border-rose-400 text-sm bg-[#FFF9FA]"
+                  className="w-full px-4 py-3 rounded-xl border border-rose-200 focus:outline-none focus:border-rose-500 text-sm"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#7A4B5E] mb-1.5">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1.5">
                   Servicio deseado
                 </label>
                 <select
                   value={servicioElegido}
                   onChange={(e) => setServicioElegido(e.target.value)}
-                  className="w-full px-4 py-3 rounded-2xl border border-rose-200 focus:outline-none focus:border-rose-400 text-sm bg-[#FFF9FA]"
+                  className="w-full px-4 py-3 rounded-xl border border-rose-200 focus:outline-none focus:border-rose-500 text-sm bg-white"
                 >
                   {SERVICIOS.map((s) => (
                     <option key={s.id} value={s.nombre}>
@@ -579,24 +621,24 @@ export default function App() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#7A4B5E] mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1.5">
                     Fecha preferida
                   </label>
                   <input
                     type="date"
                     value={fechaCita}
                     onChange={(e) => setFechaCita(e.target.value)}
-                    className="w-full px-3.5 py-3 rounded-2xl border border-rose-200 focus:outline-none focus:border-rose-400 text-sm bg-[#FFF9FA]"
+                    className="w-full px-3.5 py-3 rounded-xl border border-rose-200 focus:outline-none focus:border-rose-500 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#7A4B5E] mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1.5">
                     Horario
                   </label>
                   <select
                     value={horaCita}
                     onChange={(e) => setHoraCita(e.target.value)}
-                    className="w-full px-3.5 py-3 rounded-2xl border border-rose-200 focus:outline-none focus:border-rose-400 text-sm bg-[#FFF9FA]"
+                    className="w-full px-3.5 py-3 rounded-xl border border-rose-200 focus:outline-none focus:border-rose-500 text-sm bg-white"
                   >
                     <option>10:00 AM</option>
                     <option>11:00 AM</option>
@@ -608,16 +650,18 @@ export default function App() {
                 </div>
               </div>
 
-              <button
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
                 type="submit"
-                className="w-full bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 text-white font-semibold py-3.5 rounded-2xl transition flex items-center justify-center gap-2 shadow-lg shadow-rose-200 cursor-pointer mt-2"
+                className="w-full bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 text-white font-semibold py-3.5 rounded-xl transition flex items-center justify-center gap-2 shadow-md shadow-rose-200 cursor-pointer mt-2"
               >
                 <MessageCircle className="w-5 h-5" />
                 Confirmar por WhatsApp
-              </button>
+              </motion.button>
             </form>
           </div>
-        </div>
+        </motion.div>
       </section>
 
       {/* TESTIMONIOS */}
@@ -626,45 +670,49 @@ export default function App() {
           <span className="text-rose-500 uppercase tracking-widest text-xs font-semibold">
             Testimonios
           </span>
-          <h2 className="text-3xl font-serif font-bold text-[#4A2535] mt-2">
+          <h2 className="text-3xl font-serif font-bold text-stone-900 mt-2">
             Lo que dicen nuestras clientas
           </h2>
         </div>
 
         <div className="grid md:grid-cols-3 gap-6">
           {RESENAS.map((r, i) => (
-            <div
+            <motion.div
               key={i}
-              className="bg-white p-7 rounded-3xl border border-rose-100 shadow-sm shadow-rose-100/50 space-y-4"
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: i * 0.1 }}
+              className="bg-white p-7 rounded-3xl border border-rose-100 shadow-sm space-y-4"
             >
               <div className="flex text-amber-400">
                 {[...Array(5)].map((_, idx) => (
                   <Star key={idx} className="w-4 h-4 fill-current" />
                 ))}
               </div>
-              <p className="text-[#7A4B5E] text-sm leading-relaxed">"{r.texto}"</p>
+              <p className="text-stone-600 text-sm leading-relaxed">"{r.texto}"</p>
               <div className="pt-2 border-t border-rose-50">
-                <p className="font-bold text-[#4A2535] text-sm">{r.nombre}</p>
-                <p className="text-xs text-rose-500">{r.servicio}</p>
+                <p className="font-bold text-stone-900 text-sm">{r.nombre}</p>
+                <p className="text-xs text-rose-500 font-medium">{r.servicio}</p>
               </div>
-            </div>
+            </motion.div>
           ))}
         </div>
       </section>
 
       {/* FOOTER */}
-      <footer id="contacto" className="bg-[#3B1D2A] text-rose-100 py-14 px-6">
+      <footer id="contacto" className="bg-stone-900 text-stone-300 py-14 px-6">
         <div className="max-w-6xl mx-auto grid md:grid-cols-3 gap-10 text-sm">
           <div className="space-y-3">
             <div className="flex items-center gap-2 text-white font-serif font-bold text-xl">
-              <Sparkles className="w-5 h-5 text-rose-300" />
+              <Sparkles className="w-5 h-5 text-rose-400" />
               <span>{SALON_CONFIG.nombre}</span>
             </div>
-            <p className="text-rose-200/80 leading-relaxed">
-              Tu estudio de belleza femenina. Creamos experiencias delicadas para resaltar tu estilo natural.
+            <p className="text-stone-400 leading-relaxed">
+              Tu estudio de belleza integral. Resaltamos tu estilo con técnicas modernas y atención personalizada.
             </p>
-            <div className="flex items-center gap-2 text-rose-300 pt-1">
-              <Camera className="w-4 h-4" />
+            <div className="flex items-center gap-2 text-rose-400 pt-1">
+              <Instagram className="w-4 h-4" />
               <span>{SALON_CONFIG.instagram}</span>
             </div>
           </div>
@@ -673,12 +721,12 @@ export default function App() {
             <h4 className="text-white font-semibold uppercase tracking-wider text-xs">
               Contacto y Ubicación
             </h4>
-            <p className="flex items-start gap-2.5 text-rose-200/80">
-              <MapPin className="w-4 h-4 text-rose-300 shrink-0 mt-0.5" />
+            <p className="flex items-start gap-2.5 text-stone-400">
+              <MapPin className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
               <span>{SALON_CONFIG.direccion}</span>
             </p>
-            <p className="flex items-center gap-2.5 text-rose-200/80">
-              <Phone className="w-4 h-4 text-rose-300 shrink-0" />
+            <p className="flex items-center gap-2.5 text-stone-400">
+              <Phone className="w-4 h-4 text-rose-400 shrink-0" />
               <span>{SALON_CONFIG.telefonoVisible}</span>
             </p>
           </div>
@@ -687,18 +735,16 @@ export default function App() {
             <h4 className="text-white font-semibold uppercase tracking-wider text-xs">
               Horarios de Atención
             </h4>
-            <p className="flex items-center gap-2.5 text-rose-200/80">
-              <Clock className="w-4 h-4 text-rose-300 shrink-0" />
+            <p className="flex items-center gap-2.5 text-stone-400">
+              <Clock className="w-4 h-4 text-rose-400 shrink-0" />
               <span>{SALON_CONFIG.horario}</span>
             </p>
-            <p className="text-rose-300/60 text-xs">Domingos cerrado.</p>
+            <p className="text-stone-500 text-xs">Domingos cerrado.</p>
           </div>
         </div>
 
-        <div className="max-w-6xl mx-auto mt-10 pt-6 border-t border-rose-900/60 text-center text-xs text-rose-300/70 flex items-center justify-center gap-1">
-          <span>
-            © {new Date().getFullYear()} {SALON_CONFIG.nombre}. Hecho con
-          </span>
+        <div className="max-w-6xl mx-auto mt-10 pt-6 border-t border-stone-800 text-center text-xs text-stone-500 flex items-center justify-center gap-1">
+          <span>© {new Date().getFullYear()} {SALON_CONFIG.nombre}. Hecho con</span>
           <Heart className="w-3.5 h-3.5 text-rose-400 fill-current" />
         </div>
       </footer>
