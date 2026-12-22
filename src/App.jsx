@@ -1,11 +1,18 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Toaster, toast } from 'sonner';
 import confetti from 'canvas-confetti';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Autoplay, Pagination } from 'swiper/modules';
+import Lenis from 'lenis';
+import Tilt from 'react-parallax-tilt';
+import { QRCodeSVG } from 'qrcode.react';
+import { DayPicker } from 'react-day-picker';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 import 'swiper/css';
 import 'swiper/css/pagination';
+import 'react-day-picker/style.css';
 import {
   Sparkles,
   Scissors,
@@ -30,6 +37,9 @@ import {
   Eye,
   UserCheck,
   SlidersHorizontal,
+  QrCode,
+  Download,
+  Crown,
 } from 'lucide-react';
 
 // ==========================================
@@ -173,9 +183,9 @@ const PREGUNTAS_FRECUENTES = [
       'Contamos con 15 minutos de tolerancia para respetar el tiempo de todas nuestras clientas. Si surge algún imprevisto, avísanos por WhatsApp para reagendar sin costo.',
   },
   {
-    pregunta: '¿Cómo aplico el cupón de 15% de descuento?',
+    pregunta: '¿Cómo funciona el Pase QR VIP con descuento?',
     respuesta:
-      'Solo haz clic en cualquier botón de "Obtener 15% OFF" o activa el código AURA15 dentro de tu bolsa de cita. El descuento se calculará automáticamente y aparecerá en tu mensaje de WhatsApp.',
+      'Al activar el código AURA15 o confirmar tu cita, se genera un Pase QR con tu nombre, servicios y descuento aplicado. Puedes descargarlo o tomarle captura para mostrarlo al llegar al salón.',
   },
   {
     pregunta: '¿Qué métodos de pago aceptan en el salón?',
@@ -211,16 +221,23 @@ export default function App() {
   const [seleccionados, setSeleccionados] = useState([SERVICIOS[0]]);
   const [bolsaAbierta, setBolsaAbierta] = useState(false);
 
-  // Lightbox galería y comparador antes/después
+  // Modales (Galería y Pase QR VIP)
   const [lookModal, setLookModal] = useState(null);
+  const [paseQrAbierto, setPaseQrAbierto] = useState(false);
   const [sliderPosicion, setSliderPosicion] = useState(52);
   const [faqAbierta, setFaqAbierta] = useState(0);
 
-  // Datos de reserva
+  // Datos de reserva con Calendario Inteligente
   const [clienteNombre, setClienteNombre] = useState('');
   const [especialista, setEspecialista] = useState(ESPECIALISTAS[0].nombre);
-  const [fechaCita, setFechaCita] = useState('');
+  const [fechaSeleccionada, setFechaSeleccionada] = useState(undefined);
   const [horaCita, setHoraCita] = useState('11:00 AM');
+
+  // Scroll suave de estudio de lujo (Lenis)
+  useEffect(() => {
+    const lenis = new Lenis({ autoRaf: true });
+    return () => lenis.destroy();
+  }, []);
 
   const categorias = ['Todos', 'Cabello', 'Uñas', 'Facial'];
 
@@ -237,6 +254,10 @@ export default function App() {
   const totalFinal = subtotal - descuentoMonto;
   const minutosTotales = seleccionados.reduce((acc, item) => acc + item.duracionMin, 0);
 
+  const fechaFormateada = fechaSeleccionada
+    ? format(fechaSeleccionada, "EEEE d 'de' MMMM, yyyy", { locale: es })
+    : 'Por confirmar';
+
   const formatearTiempo = (mins) => {
     if (mins === 0) return '0 min';
     const hrs = Math.floor(mins / 60);
@@ -247,8 +268,8 @@ export default function App() {
 
   const lanzarConfeti = () => {
     confetti({
-      particleCount: 75,
-      spread: 65,
+      particleCount: 80,
+      spread: 70,
       origin: { y: 0.7 },
       colors: ['#f43f5e', '#fb7185', '#fbcfe8', '#f59e0b'],
     });
@@ -260,10 +281,14 @@ export default function App() {
       setCuponAplicado(true);
       lanzarConfeti();
       toast.success(`¡Cupón ${SALON_CONFIG.cupon} activado (-${SALON_CONFIG.porcentajeDescuento}%)!`, {
-        description: 'Ya se descontó automáticamente en tu bolsa de cita.',
+        description: 'Ya puedes ver tu Pase QR VIP o aplicarlo en tu cita.',
+        action: {
+          label: 'Ver Pase QR',
+          onClick: () => setPaseQrAbierto(true),
+        },
       });
     } else {
-      toast.info(`El cupón ${SALON_CONFIG.cupon} ya está aplicado a tu cita.`);
+      setPaseQrAbierto(true);
     }
   };
 
@@ -283,16 +308,30 @@ export default function App() {
     }
   };
 
-  const handleReservarWhatsApp = (e) => {
-    if (e) e.preventDefault();
-    if (seleccionados.length === 0) {
-      toast.error('Agrega al menos un servicio para agendar tu cita.');
-      return;
-    }
+  const descargarPaseQR = () => {
+    const svg = document.getElementById('qr-pase-vip');
+    if (!svg) return;
+    const svgData = new XMLSerializer().serializeToString(svg);
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    const img = new Image();
+    img.onload = () => {
+      canvas.width = img.width + 40;
+      canvas.height = img.height + 40;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 20, 20);
+      const pngUrl = canvas.toDataURL('image/png');
+      const link = document.createElement('a');
+      link.download = `Pase-VIP-${SALON_CONFIG.nombre.replace(/\s+/g, '-')}.png`;
+      link.href = pngUrl;
+      link.click();
+      toast.success('¡Pase QR guardado en tus descargas!');
+    };
+    img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
+  };
 
-    lanzarConfeti();
-    toast.success('¡Abriendo WhatsApp con tu cotización y cita!');
-
+  const construirMensajeWhatsApp = () => {
     const listaTexto = seleccionados
       .map((s) => `• ${s.nombre} ($${s.precio} MXN)`)
       .join('\n');
@@ -301,19 +340,39 @@ export default function App() {
       ? `Subtotal: $${subtotal} MXN\nCupón *${SALON_CONFIG.cupon}* (-${SALON_CONFIG.porcentajeDescuento}%): -$${descuentoMonto} MXN\n*Total estimado: $${totalFinal} MXN*`
       : `*Total estimado: $${totalFinal} MXN*`;
 
-    const texto = `Hola ${SALON_CONFIG.nombre}, soy *${
+    return `Hola ${SALON_CONFIG.nombre}, soy *${
       clienteNombre || 'una clienta'
     }*. Me gustaría agendar los siguientes servicios:\n\n${listaTexto}\n\n${resumenPrecio}\nDuración aprox: ${formatearTiempo(
       minutosTotales
-    )}\nEspecialista: ${especialista}${
-      fechaCita ? `\nFecha: ${fechaCita}` : ''
-    }\nHorario preferido: ${horaCita}`;
-
-    const url = `https://wa.me/${SALON_CONFIG.whatsapp}?text=${encodeURIComponent(texto)}`;
-    setTimeout(() => {
-      window.open(url, '_blank');
-    }, 550);
+    )}\nEspecialista: ${especialista}\nFecha: ${fechaFormateada}\nHorario preferido: ${horaCita}`;
   };
+
+  const handleConfirmarCita = (e) => {
+    if (e) e.preventDefault();
+    if (seleccionados.length === 0) {
+      toast.error('Agrega al menos un servicio para agendar tu cita.');
+      return;
+    }
+    lanzarConfeti();
+    setBolsaAbierta(false);
+    setPaseQrAbierto(true);
+    toast.success('¡Tu Pase QR de Cita está listo! Envía también tu confirmación por WhatsApp.');
+  };
+
+  const abrirWhatsAppDirecto = () => {
+    const url = `https://wa.me/${SALON_CONFIG.whatsapp}?text=${encodeURIComponent(
+      construirMensajeWhatsApp()
+    )}`;
+    window.open(url, '_blank');
+  };
+
+  const datosTextoQR = `${SALON_CONFIG.nombre} | Clienta: ${
+    clienteNombre || 'Invitada VIP'
+  } | Fecha: ${fechaFormateada} ${horaCita} | Servicios: ${seleccionados
+    .map((s) => s.nombre)
+    .join(', ')} | Total: $${totalFinal} MXN${
+    cuponAplicado ? ` (Cupón ${SALON_CONFIG.cupon})` : ''
+  }`;
 
   return (
     <div className="min-h-screen bg-[#FFF9F8] text-stone-800 font-sans selection:bg-rose-200 selection:text-rose-950 overflow-x-hidden">
@@ -353,11 +412,19 @@ export default function App() {
             <a href="#servicios" className="hover:text-rose-500 transition">Servicios</a>
             <a href="#transformacion" className="hover:text-rose-500 transition">Antes y Después</a>
             <a href="#galeria" className="hover:text-rose-500 transition">Inspiración</a>
-            <a href="#faq" className="hover:text-rose-500 transition">Dudas</a>
+            <a href="#agendar" className="hover:text-rose-500 transition">Calendario</a>
           </div>
 
-          <div className="flex items-center gap-3">
-            {/* Botón Bolsa de Cita */}
+          <div className="flex items-center gap-2.5">
+            <button
+              onClick={() => setPaseQrAbierto(true)}
+              className="p-2.5 rounded-full bg-rose-50 text-rose-600 hover:bg-rose-100 transition cursor-pointer"
+              title="Ver Pase QR VIP"
+              aria-label="Ver Pase QR VIP"
+            >
+              <QrCode className="w-5 h-5" />
+            </button>
+
             <motion.button
               whileHover={{ scale: 1.04 }}
               whileTap={{ scale: 0.96 }}
@@ -392,13 +459,13 @@ export default function App() {
               <a href="#servicios" onClick={() => setMenuAbierto(false)} className="block text-stone-700">Servicios</a>
               <a href="#transformacion" onClick={() => setMenuAbierto(false)} className="block text-stone-700">Antes y Después</a>
               <a href="#galeria" onClick={() => setMenuAbierto(false)} className="block text-stone-700">Inspiración</a>
-              <a href="#faq" onClick={() => setMenuAbierto(false)} className="block text-stone-700">Preguntas Frecuentes</a>
+              <a href="#agendar" onClick={() => setMenuAbierto(false)} className="block text-stone-700">Agendar en Calendario</a>
             </motion.div>
           )}
         </AnimatePresence>
       </nav>
 
-      {/* PORTADA */}
+      {/* PORTADA CON TARJETA 3D HOLOGRÁFICA */}
       <header className="relative max-w-6xl mx-auto px-6 pt-12 pb-20 md:py-20">
         <div className="pointer-events-none absolute -top-10 right-10 w-80 h-80 bg-rose-200/40 rounded-full blur-3xl" />
 
@@ -420,7 +487,7 @@ export default function App() {
             </h1>
 
             <p className="text-stone-600 text-lg max-w-xl leading-relaxed">
-              Arma tu paquete de belleza a la medida, calcula tu presupuesto al instante y agenda tu visita por WhatsApp en segundos.
+              Arma tu paquete de belleza a la medida, elige tu fecha en nuestro calendario inteligente y genera tu Pase QR VIP al instante.
             </p>
 
             <div className="flex flex-wrap items-center gap-4 pt-2">
@@ -439,8 +506,8 @@ export default function App() {
                 onClick={handleReclamarCupon}
                 className="px-7 py-4 rounded-full font-medium bg-white/80 backdrop-blur-sm border border-rose-200 text-rose-700 hover:bg-rose-50 transition flex items-center gap-2 cursor-pointer"
               >
-                <Gift className="w-4 h-4" />
-                {cuponAplicado ? 'Cupón Activado ✓' : 'Obtener 15% OFF'}
+                <QrCode className="w-4 h-4" />
+                {cuponAplicado ? 'Ver mi Pase QR VIP' : 'Obtener Pase 15% OFF'}
               </motion.button>
             </div>
 
@@ -461,42 +528,60 @@ export default function App() {
             </div>
           </motion.div>
 
+          {/* Tarjeta 3D con efecto Parallax Tilt */}
           <motion.div
             initial={{ opacity: 0, scale: 0.94 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.8, delay: 0.15 }}
-            className="lg:col-span-5 relative"
+            className="lg:col-span-5"
           >
-            <div className="aspect-[4/5] rounded-[2rem] overflow-hidden shadow-2xl shadow-rose-200/50 border-4 border-white relative">
-              <img
-                src="https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=900&q=80"
-                alt="Interior femenino de Aura Salón"
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-stone-900/55 via-transparent to-transparent" />
-              <div className="absolute bottom-5 left-5 right-5 bg-white/90 backdrop-blur-md p-5 rounded-2xl shadow-lg border border-rose-100">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <p className="text-[11px] uppercase tracking-widest text-rose-500 font-bold">
-                      Combo Favorito del Mes
-                    </p>
-                    <p className="font-serif font-bold text-stone-900 text-base mt-0.5">
-                      Corte + Gelish + Diseño de Ceja
-                    </p>
+            <Tilt
+              tiltMaxAngleX={8}
+              tiltMaxAngleY={8}
+              glareEnable={true}
+              glareMaxOpacity={0.28}
+              glareColor="#ffe4e6"
+              glarePosition="all"
+              className="rounded-[2rem]"
+            >
+              <div className="aspect-[4/5] rounded-[2rem] overflow-hidden shadow-2xl shadow-rose-200/60 border-4 border-white relative">
+                <img
+                  src="https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=900&q=80"
+                  alt="Interior femenino de Aura Salón"
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-stone-900/65 via-transparent to-transparent" />
+
+                {/* Insignia VIP superior */}
+                <div className="absolute top-5 left-5 bg-white/85 backdrop-blur-md px-3.5 py-1.5 rounded-full flex items-center gap-1.5 text-xs font-bold text-rose-600 shadow-sm">
+                  <Crown className="w-3.5 h-3.5" />
+                  <span>ESTUDIO BOUTIQUE</span>
+                </div>
+
+                <div className="absolute bottom-5 left-5 right-5 bg-white/92 backdrop-blur-md p-5 rounded-2xl shadow-lg border border-rose-100">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <p className="text-[11px] uppercase tracking-widest text-rose-500 font-bold">
+                        Combo Favorito del Mes
+                      </p>
+                      <p className="font-serif font-bold text-stone-900 text-base mt-0.5">
+                        Corte + Gelish + Diseño de Ceja
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => {
+                        setSeleccionados([SERVICIOS[0], SERVICIOS[2], SERVICIOS[5]]);
+                        setBolsaAbierta(true);
+                        toast.success('¡Combo agregado a tu bolsa!');
+                      }}
+                      className="bg-rose-500 hover:bg-rose-600 text-white font-bold px-3.5 py-2 rounded-xl text-xs whitespace-nowrap transition cursor-pointer"
+                    >
+                      Elegir Combo
+                    </button>
                   </div>
-                  <button
-                    onClick={() => {
-                      setSeleccionados([SERVICIOS[0], SERVICIOS[2], SERVICIOS[5]]);
-                      setBolsaAbierta(true);
-                      toast.success('¡Combo agregado a tu bolsa!');
-                    }}
-                    className="bg-rose-500 hover:bg-rose-600 text-white font-bold px-3.5 py-2 rounded-xl text-xs whitespace-nowrap transition cursor-pointer"
-                  >
-                    Elegir Combo
-                  </button>
                 </div>
               </div>
-            </div>
+            </Tilt>
           </motion.div>
         </div>
       </header>
@@ -512,11 +597,10 @@ export default function App() {
               Elige tus Servicios
             </h2>
             <p className="text-stone-500 text-sm mt-2">
-              Puedes seleccionar uno o varios tratamientos para calcular el tiempo y precio total de tu visita.
+              Selecciona uno o varios tratamientos para calcular el tiempo y presupuesto total de tu visita.
             </p>
           </div>
 
-          {/* Filtros */}
           <div className="flex flex-wrap justify-center gap-2.5 mb-12">
             {categorias.map((cat) => (
               <button
@@ -533,7 +617,6 @@ export default function App() {
             ))}
           </div>
 
-          {/* Grid de Servicios */}
           <motion.div layout className="grid md:grid-cols-2 lg:grid-cols-3 gap-7">
             <AnimatePresence mode="popLayout">
               {serviciosFiltrados.map((item) => {
@@ -640,7 +723,6 @@ export default function App() {
 
           <div className="lg:col-span-7">
             <div className="relative aspect-[16/10] rounded-3xl overflow-hidden shadow-xl border-4 border-white select-none">
-              {/* Imagen DESPUÉS (Fondo completo) */}
               <img
                 src="https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=1000&q=85"
                 alt="Después del tratamiento"
@@ -650,7 +732,6 @@ export default function App() {
                 Después • Brillo & Color
               </span>
 
-              {/* Imagen ANTES (Recortada dinámicamente) */}
               <div
                 className="absolute inset-0 overflow-hidden"
                 style={{ clipPath: `inset(0 ${100 - sliderPosicion}% 0 0)` }}
@@ -665,7 +746,6 @@ export default function App() {
                 </span>
               </div>
 
-              {/* Línea divisoria */}
               <div
                 className="absolute top-0 bottom-0 w-1 bg-white shadow-lg pointer-events-none"
                 style={{ left: `${sliderPosicion}%` }}
@@ -675,7 +755,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Control deslizante invisible encima */}
               <input
                 type="range"
                 min="5"
@@ -745,32 +824,67 @@ export default function App() {
         </div>
       </section>
 
-      {/* FORMULARIO DIRECTO + SELECCIÓN DE ESPECIALISTA */}
+      {/* CALENDARIO INTELIGENTE + RESERVA CON PASE QR */}
       <section id="agendar" className="max-w-6xl mx-auto px-6 py-20">
-        <div className="bg-gradient-to-br from-rose-100/80 via-[#FCE7EB] to-amber-50/70 rounded-[2.5rem] p-8 md:p-14 border border-rose-200/70 grid lg:grid-cols-2 gap-10 items-center shadow-lg shadow-rose-100/50">
-          <div className="space-y-5">
-            <span className="text-rose-600 uppercase tracking-widest text-xs font-bold">
-              Reserva Personalizada
-            </span>
-            <h2 className="text-3xl md:text-4xl font-serif font-bold text-stone-900 leading-tight">
-              Tu momento favorito de la semana empieza aquí
-            </h2>
-            <p className="text-stone-600 leading-relaxed">
-              Revisa los servicios que elegiste, selecciona tu especialista preferida y envía tu solicitud lista por WhatsApp.
-            </p>
+        <div className="bg-gradient-to-br from-rose-100/80 via-[#FCE7EB] to-amber-50/70 rounded-[2.5rem] p-6 sm:p-10 md:p-12 border border-rose-200/70 grid lg:grid-cols-12 gap-8 items-start shadow-lg shadow-rose-100/50">
+          {/* Columna Izquierda: Calendario Visual que bloquea domingos */}
+          <div className="lg:col-span-5 bg-white/95 backdrop-blur-md p-6 rounded-3xl shadow-md border border-white flex flex-col items-center">
+            <div className="w-full flex items-center justify-between mb-3">
+              <span className="text-xs font-bold uppercase tracking-wider text-rose-500 flex items-center gap-1.5">
+                <Calendar className="w-4 h-4" />
+                1. Elige tu Día
+              </span>
+              <span className="text-[11px] text-stone-400">Domingos cerrado</span>
+            </div>
 
-            {/* Resumen rápido de servicios elegidos */}
-            <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-4 border border-rose-200/60 space-y-2">
+            <div
+              style={{
+                '--rdp-accent-color': '#f43f5e',
+                '--rdp-accent-background-color': '#ffe4e6',
+              }}
+              className="text-sm"
+            >
+              <DayPicker
+                mode="single"
+                selected={fechaSeleccionada}
+                onSelect={setFechaSeleccionada}
+                locale={es}
+                disabled={[{ before: new Date() }, { dayOfWeek: [0] }]}
+              />
+            </div>
+
+            <div className="w-full mt-3 pt-3 border-t border-rose-100 text-center text-xs text-stone-600">
+              Fecha elegida:{' '}
+              <strong className="text-rose-600 capitalize">{fechaFormateada}</strong>
+            </div>
+          </div>
+
+          {/* Columna Derecha: Datos, Resumen y Generador de Pase QR */}
+          <div className="lg:col-span-7 bg-white/95 backdrop-blur-md text-stone-800 p-7 md:p-8 rounded-3xl shadow-xl border border-white space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-rose-500 font-semibold text-sm">
+                <Scissors className="w-4 h-4" />
+                <span>2. Completa tu Cita y Genera tu Pase QR</span>
+              </div>
+              {cuponAplicado && (
+                <span className="text-xs bg-emerald-100 text-emerald-700 font-bold px-2.5 py-0.5 rounded-full">
+                  Cupón {SALON_CONFIG.cupon} (-15%)
+                </span>
+              )}
+            </div>
+
+            {/* Resumen de servicios en la bolsa */}
+            <div className="bg-[#FFF9F8] rounded-2xl p-4 border border-rose-100 space-y-2">
               <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-rose-600">
-                <span>Servicios seleccionados ({seleccionados.length})</span>
-                <span>{formatearTiempo(minutosTotales)}</span>
+                <span>Servicios elegidos ({seleccionados.length})</span>
+                <span>Duración: {formatearTiempo(minutosTotales)}</span>
               </div>
               {seleccionados.length === 0 ? (
                 <p className="text-xs text-stone-500">
-                  Aún no agregas servicios. Elige uno arriba o abre tu bolsa.
+                  Agrega al menos un servicio desde el menú de arriba.
                 </p>
               ) : (
-                <ul className="space-y-1.5 text-sm text-stone-800">
+                <ul className="space-y-1 text-sm text-stone-800">
                   {seleccionados.map((s) => (
                     <li key={s.id} className="flex justify-between">
                       <span>• {s.nombre}</span>
@@ -780,75 +894,29 @@ export default function App() {
                 </ul>
               )}
               <div className="pt-2 border-t border-rose-100 flex items-center justify-between font-bold text-stone-900">
-                <span>Total estimado {cuponAplicado && '(con 15% OFF)'}:</span>
+                <span>Total estimado:</span>
                 <span className="text-rose-600 text-lg">${totalFinal} MXN</span>
               </div>
             </div>
-          </div>
 
-          <div className="bg-white/95 backdrop-blur-md text-stone-800 p-7 md:p-8 rounded-3xl shadow-xl border border-white">
-            <div className="flex items-center justify-between mb-1">
-              <div className="flex items-center gap-2 text-rose-500 font-semibold text-sm">
-                <Scissors className="w-4 h-4" />
-                <span>Confirmación directa</span>
-              </div>
-              {cuponAplicado && (
-                <span className="text-xs bg-emerald-100 text-emerald-700 font-bold px-2.5 py-0.5 rounded-full">
-                  Cupón {SALON_CONFIG.cupon} activo
-                </span>
-              )}
-            </div>
-            <h3 className="text-2xl font-serif font-bold text-stone-900 mb-6">
-              Completa tus Datos
-            </h3>
-
-            <form onSubmit={handleReservarWhatsApp} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1.5">
-                  Tu Nombre
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Ej. María López"
-                  value={clienteNombre}
-                  onChange={(e) => setClienteNombre(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl border border-rose-200 focus:outline-none focus:border-rose-500 text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1.5">
-                  Especialista preferida
-                </label>
-                <select
-                  value={especialista}
-                  onChange={(e) => setEspecialista(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl border border-rose-200 focus:outline-none focus:border-rose-500 text-sm bg-white"
-                >
-                  {ESPECIALISTAS.map((esp, i) => (
-                    <option key={i} value={esp.nombre}>
-                      {esp.nombre} — {esp.rol}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
+            <form onSubmit={handleConfirmarCita} className="space-y-4">
+              <div className="grid sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1.5">
-                    Fecha preferida
+                    Tu Nombre
                   </label>
                   <input
-                    type="date"
-                    value={fechaCita}
-                    onChange={(e) => setFechaCita(e.target.value)}
-                    className="w-full px-3.5 py-3 rounded-xl border border-rose-200 focus:outline-none focus:border-rose-500 text-sm"
+                    type="text"
+                    required
+                    placeholder="Ej. María López"
+                    value={clienteNombre}
+                    onChange={(e) => setClienteNombre(e.target.value)}
+                    className="w-full px-4 py-3 rounded-xl border border-rose-200 focus:outline-none focus:border-rose-500 text-sm"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1.5">
-                    Horario
+                    Horario Preferido
                   </label>
                   <select
                     value={horaCita}
@@ -865,21 +933,49 @@ export default function App() {
                 </div>
               </div>
 
-              <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                type="submit"
-                className="w-full bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 text-white font-semibold py-3.5 rounded-xl transition flex items-center justify-center gap-2 shadow-md shadow-rose-200 cursor-pointer mt-2"
-              >
-                <MessageCircle className="w-5 h-5" />
-                Enviar Cita por WhatsApp
-              </motion.button>
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1.5">
+                  Especialista Preferida
+                </label>
+                <select
+                  value={especialista}
+                  onChange={(e) => setEspecialista(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl border border-rose-200 focus:outline-none focus:border-rose-500 text-sm bg-white"
+                >
+                  {ESPECIALISTAS.map((esp, i) => (
+                    <option key={i} value={esp.nombre}>
+                      {esp.nombre} — {esp.rol}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-3 pt-1">
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  type="submit"
+                  className="w-full bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 text-white font-semibold py-3.5 rounded-xl transition flex items-center justify-center gap-2 shadow-md shadow-rose-200 cursor-pointer"
+                >
+                  <QrCode className="w-5 h-5" />
+                  Generar Pase QR y Agendar
+                </motion.button>
+
+                <button
+                  type="button"
+                  onClick={abrirWhatsAppDirecto}
+                  className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3.5 rounded-xl transition flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+                >
+                  <MessageCircle className="w-5 h-5" />
+                  Enviar Directo a WhatsApp
+                </button>
+              </div>
             </form>
           </div>
         </div>
       </section>
 
-      {/* TESTIMONIOS Y PREGUNTAS FRECUENTES (FAQ) */}
+      {/* TESTIMONIOS Y PREGUNTAS FRECUENTES */}
       <section id="resenas" className="max-w-6xl mx-auto px-6 pb-20 space-y-20">
         <div>
           <div className="text-center mb-12">
@@ -912,7 +1008,6 @@ export default function App() {
           </div>
         </div>
 
-        {/* ACORDEÓN DE PREGUNTAS FRECUENTES */}
         <div id="faq" className="max-w-3xl mx-auto">
           <div className="text-center mb-10">
             <span className="text-rose-500 uppercase tracking-widest text-xs font-semibold">
@@ -1094,7 +1189,6 @@ export default function App() {
                   </div>
                 )}
 
-                {/* Activar cupón dentro de la bolsa */}
                 <div className="p-4 rounded-2xl bg-rose-50/80 border border-rose-200/70 flex items-center justify-between">
                   <div>
                     <p className="text-xs font-bold uppercase tracking-wider text-rose-600">
@@ -1116,7 +1210,6 @@ export default function App() {
                   </button>
                 </div>
 
-                {/* Datos rápidos dentro del panel */}
                 <div className="space-y-3 pt-2">
                   <input
                     type="text"
@@ -1140,30 +1233,19 @@ export default function App() {
                       </option>
                     ))}
                   </select>
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      type="date"
-                      value={fechaCita}
-                      onChange={(e) => setFechaCita(e.target.value)}
-                      className="w-full px-3 py-2.5 rounded-xl border border-rose-200 text-sm focus:outline-none focus:border-rose-500"
-                    />
-                    <select
-                      value={horaCita}
-                      onChange={(e) => setHoraCita(e.target.value)}
-                      className="w-full px-3 py-2.5 rounded-xl border border-rose-200 text-sm bg-white focus:outline-none focus:border-rose-500"
+                  <div className="flex items-center justify-between bg-[#FFF9F8] px-4 py-2.5 rounded-xl border border-rose-100 text-xs">
+                    <span className="text-stone-500">Fecha: {fechaFormateada}</span>
+                    <a
+                      href="#agendar"
+                      onClick={() => setBolsaAbierta(false)}
+                      className="text-rose-600 font-bold underline"
                     >
-                      <option>10:00 AM</option>
-                      <option>11:00 AM</option>
-                      <option>12:30 PM</option>
-                      <option>02:00 PM</option>
-                      <option>04:00 PM</option>
-                      <option>05:30 PM</option>
-                    </select>
+                      Cambiar en calendario
+                    </a>
                   </div>
                 </div>
               </div>
 
-              {/* Resumen de totales y botón final */}
               <div className="p-6 border-t border-rose-100 bg-[#FFF9F8] space-y-3">
                 <div className="flex justify-between text-xs text-stone-500">
                   <span>Tiempo estimado total:</span>
@@ -1182,15 +1264,105 @@ export default function App() {
                   <span className="text-rose-600 text-xl">${totalFinal} MXN</span>
                 </div>
                 <button
-                  onClick={handleReservarWhatsApp}
+                  onClick={handleConfirmarCita}
                   className="w-full bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 text-white font-semibold py-3.5 rounded-xl transition flex items-center justify-center gap-2 shadow-md cursor-pointer"
                 >
-                  <MessageCircle className="w-5 h-5" />
-                  Confirmar Cita por WhatsApp
+                  <QrCode className="w-5 h-5" />
+                  Generar Pase QR y Confirmar
                 </button>
               </div>
             </motion.aside>
           </>
+        )}
+      </AnimatePresence>
+
+      {/* MODAL PASE QR VIP DESCARGABLE */}
+      <AnimatePresence>
+        {paseQrAbierto && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setPaseQrAbierto(false)}
+            className="fixed inset-0 bg-stone-950/75 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-[2rem] max-w-sm w-full overflow-hidden shadow-2xl border border-rose-100"
+            >
+              <div className="bg-gradient-to-r from-rose-500 to-pink-500 p-6 text-white relative">
+                <button
+                  onClick={() => setPaseQrAbierto(false)}
+                  className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/20 text-white flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-rose-100">
+                  <Crown className="w-4 h-4" />
+                  <span>Pase Digital de Cita</span>
+                </div>
+                <h3 className="font-serif text-2xl font-bold mt-1">{SALON_CONFIG.nombre}</h3>
+                <p className="text-xs text-rose-100 mt-0.5">
+                  Presenta este código QR al llegar a recepción
+                </p>
+              </div>
+
+              <div className="p-6 flex flex-col items-center text-center space-y-4">
+                <div className="p-4 bg-white rounded-2xl border-2 border-dashed border-rose-200 shadow-inner">
+                  <QRCodeSVG
+                    id="qr-pase-vip"
+                    value={datosTextoQR}
+                    size={165}
+                    bgColor="#ffffff"
+                    fgColor="#1c1917"
+                    level="M"
+                  />
+                </div>
+
+                <div className="w-full bg-[#FFF9F8] rounded-2xl p-3.5 text-left text-xs space-y-1.5 border border-rose-100">
+                  <p>
+                    <span className="text-stone-400">Clienta:</span>{' '}
+                    <strong className="text-stone-900">{clienteNombre || 'Invitada VIP'}</strong>
+                  </p>
+                  <p>
+                    <span className="text-stone-400">Fecha y Hora:</span>{' '}
+                    <strong className="text-stone-900 capitalize">
+                      {fechaFormateada} • {horaCita}
+                    </strong>
+                  </p>
+                  <p>
+                    <span className="text-stone-400">Total estimado:</span>{' '}
+                    <strong className="text-rose-600">${totalFinal} MXN</strong>{' '}
+                    {cuponAplicado && (
+                      <span className="text-emerald-600 font-bold">
+                        (Cupón {SALON_CONFIG.cupon} aplicado)
+                      </span>
+                    )}
+                  </p>
+                </div>
+
+                <div className="w-full grid grid-cols-2 gap-2.5 pt-1">
+                  <button
+                    onClick={descargarPaseQR}
+                    className="py-3 px-3 rounded-xl border border-rose-200 text-rose-600 font-semibold text-xs hover:bg-rose-50 transition flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Download className="w-4 h-4" />
+                    Guardar PNG
+                  </button>
+                  <button
+                    onClick={abrirWhatsAppDirecto}
+                    className="py-3 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    Enviar WhatsApp
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
         )}
       </AnimatePresence>
 
